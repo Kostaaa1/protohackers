@@ -6,16 +6,19 @@ import (
 	"io"
 	"log"
 	"net"
+	"protohackers/internal"
 )
 
 func handleConn(conn net.Conn) {
-	fmt.Println("received conn", conn.RemoteAddr())
+	defer conn.Close()
+
+	w, r := internal.NewTee(conn)
 	buf := make([]byte, 0)
 
 	for {
 		temp := make([]byte, 1024)
 
-		n, err := conn.Read(temp)
+		n, err := r.Read(temp)
 		if err != nil {
 			if errors.Is(err, io.EOF) {
 				log.Println("received io.EOF, finished reading")
@@ -28,22 +31,16 @@ func handleConn(conn net.Conn) {
 		buf = append(buf, temp[:n]...)
 	}
 
-	log.Println("echoing data back")
-	log.Println(string(buf))
+	log.Println("echoing data back:", string(buf))
 
-	_, err := conn.Write(buf)
+	_, err := w.Write(buf)
 	if err != nil {
-		log.Fatal(err)
-	}
-
-	log.Println("closing the connection")
-	if err := conn.Close(); err != nil {
 		log.Fatal(err)
 	}
 }
 
 func main() {
-	addr, err := net.ResolveTCPAddr("tcp", "0.0.0.0:60023")
+	addr, err := net.ResolveTCPAddr("tcp", "localhost:60023")
 	if err != nil {
 		log.Fatal(err)
 	}

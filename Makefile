@@ -5,7 +5,7 @@ $(eval $(RUN_ARGS):;@:)
 .PHONY: run
 
 run:
-	go run ./$(RUN_ARGS) & \
+	@go run ./$(RUN_ARGS) & \
 	PID=$$!; \
 	sleep 3; \
 	bore local 60023 --to 159.223.110.159; \
